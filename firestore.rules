@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['om', 'en', 'am'];
+    }
+
+    function isValidSubject(subj) {
+      return subj is string && subj in [
+        'BIOLOGY', 'CHEMISTRY', 'PHYSICS', 'MATHEMATICS',
+        'ENGLISH', 'ICT', 'HISTORY', 'GEOGRAPHY', 'ECONOMICS'
+      ];
+    }
+
+    function isValidDifficulty(diff) {
+      return diff is string && diff in ['EASY', 'MEDIUM', 'HARD', 'VERY_HARD'];
+    }
+
+    function isValidQuestionType(qType) {
+      return qType is string && qType in ['MULTIPLE_CHOICE', 'TRUE_FALSE', 'MIXED'];
+    }
+
+    function isValidDayOfWeek(day) {
+      return day is string && day in ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.grade is int && data.grade >= 9 && data.grade <= 12 &&
+             (!('school' in data) || (data.school is string && data.school.size() <= 100)) &&
+             (!('region' in data) || (data.region is string && data.region.size() <= 80)) &&
+             isValidLanguage(data.preferredLanguage) &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 480 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.quizzesCompleted is int && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 1000000 &&
+             (data.averageScore is number) && data.averageScore >= 0.0 && data.averageScore <= 100.0 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000 &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40 &&
+             (!('avatarUri' in data) || (data.avatarUri is string && data.avatarUri.size() <= 500)) &&
+             data.notificationsEnabled is bool &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+             data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.grade is int && data.grade >= 9 && data.grade <= 12 &&
+             data.school is string && data.school.size() <= 100 &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 10000000 &&
+             data.monthlyXp is int && data.monthlyXp >= 0 && data.monthlyXp <= 10000000 &&
+             data.quizzesCompleted is int && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 1000000 &&
+             (data.averageAccuracy is number) && data.averageAccuracy >= 0.0 && data.averageAccuracy <= 100.0 &&
+             data.publicVisible is bool;
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidSubject(data.subject) &&
+             data.grade is int && data.grade >= 9 && data.grade <= 12 &&
+             data.unit is int && data.unit >= 1 && data.unit <= 10 &&
+             isValidDifficulty(data.difficulty) &&
+             isValidQuestionType(data.questionType) &&
+             data.totalQuestions is int && data.totalQuestions >= 5 && data.totalQuestions <= 30 &&
+             data.correctAnswers is int && data.correctAnswers >= 0 && data.correctAnswers <= data.totalQuestions &&
+             (data.scorePercent is number) && data.scorePercent >= 0.0 && data.scorePercent <= 100.0 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             isValidLanguage(data.language) &&
+             (!('weakTopics' in data) || (data.weakTopics is list && data.weakTopics.size() <= 10 && (data.weakTopics.size() == 0 || data.weakTopics[0] is string)));
+    }
+
+    function isValidStudyPlan(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidSubject(data.subject) &&
+             data.grade is int && data.grade >= 9 && data.grade <= 12 &&
+             data.unit is int && data.unit >= 1 && data.unit <= 10 &&
+             isValidDayOfWeek(data.dayOfWeek) &&
+             data.scheduledTime is string && data.scheduledTime.size() >= 1 && data.scheduledTime.size() <= 20 &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 240 &&
+             data.dailyRecurring is bool &&
+             data.completed is bool;
+    }
+
+    function isValidAiSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidSubject(data.subject) &&
+             data.grade is int && data.grade >= 9 && data.grade <= 12 &&
+             data.question is string && data.question.size() >= 1 && data.question.size() <= 1000 &&
+             data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 8000 &&
+             isValidLanguage(data.language);
+    }
+
+    function isValidAchievement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 60 &&
+             data.xpBonus is int && data.xpBonus >= 0 && data.xpBonus <= 1000;
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'grade', 'preferredLanguage', 'dailyGoalMinutes',
+                         'totalXp', 'quizzesCompleted', 'averageScore', 'currentStreak', 'longestStreak',
+                         'avatarKey', 'notificationsEnabled', 'reminderHour', 'reminderMinute',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'grade', 'school', 'region',
+                         'preferredLanguage', 'dailyGoalMinutes', 'totalXp', 'quizzesCompleted',
+                         'averageScore', 'currentStreak', 'longestStreak', 'avatarKey', 'avatarUri',
+                         'notificationsEnabled', 'reminderHour', 'reminderMinute',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'grade', 'school', 'region',
+                         'preferredLanguage', 'dailyGoalMinutes', 'totalXp', 'quizzesCompleted',
+                         'averageScore', 'currentStreak', 'longestStreak', 'avatarKey', 'avatarUri',
+                         'notificationsEnabled', 'reminderHour', 'reminderMinute', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /quiz_attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'subject', 'grade', 'unit', 'difficulty', 'questionType',
+                           'totalQuestions', 'correctAnswers', 'scorePercent', 'xpEarned',
+                           'durationSeconds', 'language', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subject', 'grade', 'unit', 'difficulty', 'questionType',
+                           'totalQuestions', 'correctAnswers', 'scorePercent', 'xpEarned',
+                           'durationSeconds', 'language', 'weakTopics', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidQuizAttempt(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /study_plans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'subject', 'grade', 'unit', 'dayOfWeek',
+                           'scheduledTime', 'durationMinutes', 'dailyRecurring', 'completed',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'subject', 'grade', 'unit', 'dayOfWeek',
+                           'scheduledTime', 'durationMinutes', 'dailyRecurring', 'completed',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidStudyPlan(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidStudyPlan(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'subject', 'grade', 'unit', 'dayOfWeek',
+                           'scheduledTime', 'durationMinutes', 'dailyRecurring', 'completed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      match /ai_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'subject', 'grade', 'question', 'answer', 'language', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subject', 'grade', 'question', 'answer', 'language', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidAiSession(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /achievements/{achievementId} {
+        allow get: if isOwner(userId) && isValidId(achievementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(achievementId) &&
+                         incoming().keys().hasAll(['userId', 'code', 'xpBonus', 'unlockedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'code', 'xpBonus', 'unlockedAt']) &&
+                         incoming().unlockedAt is timestamp && incoming().unlockedAt <= request.time &&
+                         isValidAchievement(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(achievementId);
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().publicVisible == true;
+      allow list: if isSignedIn() && existing().publicVisible == true;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'grade', 'school', 'avatarKey',
+                         'totalXp', 'weeklyXp', 'monthlyXp', 'quizzesCompleted',
+                         'averageAccuracy', 'publicVisible', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'grade', 'school', 'avatarKey',
+                         'totalXp', 'weeklyXp', 'monthlyXp', 'quizzesCompleted',
+                         'averageAccuracy', 'publicVisible', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'grade', 'school', 'avatarKey',
+                         'totalXp', 'weeklyXp', 'monthlyXp', 'quizzesCompleted',
+                         'averageAccuracy', 'publicVisible', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

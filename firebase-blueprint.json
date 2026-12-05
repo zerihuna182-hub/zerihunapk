@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student profile, preferences, XP stats, and notification settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Student full name" },
+        "email": { "type": "string", "description": "Student email address (private)" },
+        "grade": { "type": "integer", "description": "Grade level 9 to 12" },
+        "school": { "type": "string", "description": "School name" },
+        "region": { "type": "string", "description": "Region or city" },
+        "preferredLanguage": { "type": "string", "enum": ["om", "en", "am"], "description": "Preferred UI and AI language" },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily study target in minutes" },
+        "totalXp": { "type": "integer", "description": "Cumulative XP earned" },
+        "quizzesCompleted": { "type": "integer", "description": "Total completed quizzes" },
+        "averageScore": { "type": "number", "description": "Average quiz accuracy percentage" },
+        "currentStreak": { "type": "integer", "description": "Active daily study streak" },
+        "longestStreak": { "type": "integer", "description": "Longest daily study streak" },
+        "avatarKey": { "type": "string", "description": "Preset futuristic avatar identifier" },
+        "avatarUri": { "type": "string", "description": "Optional photo picker URI" },
+        "notificationsEnabled": { "type": "boolean", "description": "Daily study reminder toggle" },
+        "reminderHour": { "type": "integer", "description": "Daily reminder hour 0..23" },
+        "reminderMinute": { "type": "integer", "description": "Daily reminder minute 0..59" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "displayName", "grade", "preferredLanguage", "dailyGoalMinutes",
+        "totalXp", "quizzesCompleted", "averageScore", "currentStreak", "longestStreak",
+        "avatarKey", "notificationsEnabled", "reminderHour", "reminderMinute",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public student ranking summary without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Student display name" },
+        "grade": { "type": "integer", "description": "Grade level 9 to 12" },
+        "school": { "type": "string", "description": "School name" },
+        "avatarKey": { "type": "string", "description": "Avatar badge key" },
+        "totalXp": { "type": "integer", "description": "Global total XP" },
+        "weeklyXp": { "type": "integer", "description": "Weekly XP" },
+        "monthlyXp": { "type": "integer", "description": "Monthly XP" },
+        "quizzesCompleted": { "type": "integer", "description": "Completed quizzes count" },
+        "averageAccuracy": { "type": "number", "description": "Average accuracy percent" },
+        "publicVisible": { "type": "boolean", "description": "Visibility flag on public leaderboard" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "displayName", "grade", "school", "avatarKey",
+        "totalXp", "weeklyXp", "monthlyXp", "quizzesCompleted",
+        "averageAccuracy", "publicVisible", "createdAt", "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed AI quiz attempt record for history and analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "grade": { "type": "integer" },
+        "unit": { "type": "integer" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD", "VERY_HARD"] },
+        "questionType": { "type": "string", "enum": ["MULTIPLE_CHOICE", "TRUE_FALSE", "MIXED"] },
+        "totalQuestions": { "type": "integer" },
+        "correctAnswers": { "type": "integer" },
+        "scorePercent": { "type": "number" },
+        "xpEarned": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "language": { "type": "string", "enum": ["om", "en", "am"] },
+        "weakTopics": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "subject", "grade", "unit", "difficulty", "questionType",
+        "totalQuestions", "correctAnswers", "scorePercent", "xpEarned",
+        "durationSeconds", "language", "createdAt"
+      ]
+    },
+    "StudyPlanItem": {
+      "title": "StudyPlanItem",
+      "description": "Daily or weekly study planner session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "grade": { "type": "integer" },
+        "unit": { "type": "integer" },
+        "dayOfWeek": { "type": "string", "enum": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] },
+        "scheduledTime": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "dailyRecurring": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "subject", "grade", "unit", "dayOfWeek",
+        "scheduledTime", "durationMinutes", "dailyRecurring", "completed",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AiTutorBookmark": {
+      "title": "AiTutorBookmark",
+      "description": "Saved Gemini AI learning assistant explanation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "grade": { "type": "integer" },
+        "question": { "type": "string" },
+        "answer": { "type": "string" },
+        "language": { "type": "string", "enum": ["om", "en", "am"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "grade", "question", "answer", "language", "createdAt"]
+    },
+    "StudentAchievement": {
+      "title": "StudentAchievement",
+      "description": "Unlocked student achievement badge.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "code": { "type": "string" },
+        "xpBonus": { "type": "integer" },
+        "unlockedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "code", "xpBonus", "unlockedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile documents isolated to owner."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public student leaderboard entries without PII."
+    },
+    "/users/{userId}/quiz_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Student quiz attempts and performance analytics."
+    },
+    "/users/{userId}/study_plans/{planId}": {
+      "schema": { "$ref": "#/entities/StudyPlanItem" },
+      "description": "Daily and weekly study planner sessions."
+    },
+    "/users/{userId}/ai_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AiTutorBookmark" },
+      "description": "Saved Gemini AI tutor explanations."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/StudentAchievement" },
+      "description": "Unlocked student achievement badges."
+    }
+  }
+}

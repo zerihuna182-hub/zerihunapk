@@ -1,0 +1,6 @@
+{
+  "name": "EthioGenius",
+  "description": "ETHIOGENIUS – AI Smart Learning app for Grades 9–12 in Afaan Oromoo, English, and Amharic by Zerihun Alemayehu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
